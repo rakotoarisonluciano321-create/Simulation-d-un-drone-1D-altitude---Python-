@@ -1,0 +1,80 @@
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Paramètres
+m = 1.0
+g = 9.81
+k = 0.03
+
+Kp = 2.5
+Ki = 0.8
+Kd = 2.0
+
+tau = 0.15
+T_max = 20
+
+dt = 0.001
+t_final = 10
+n = int(t_final/dt)
+
+# Variables
+z = 0
+v = 0
+z_meas = 0
+
+integral = 0
+prev_error = 0
+
+z_list = []
+z_ref_list = []
+t_list = []
+
+for i in range(n):
+    t = i * dt
+    
+    # Consigne progressive
+    z_ref = 10 * (1 - np.exp(-t/2))
+    
+    # Capteur
+    dz_meas = (z - z_meas) / tau
+    z_meas += dz_meas * dt
+    
+    # Erreur
+    error = z_ref - z_meas
+    
+    # PID
+    integral += error * dt
+    integral = max(min(integral, 5), -5)
+    
+    derivative = (error - prev_error) / dt
+    u = Kp*error + Ki*integral + Kd*derivative
+    prev_error = error
+    
+    # Poussée
+    T = 4 * u
+    T = max(0, min(T, T_max))
+    
+    # Dynamique
+    a = (T/m) - g - k*v
+    v += a * dt
+    z += v * dt
+    
+    # Sol
+    if z < 0:
+        z = 0
+        v = 0
+    
+    z_list.append(z)
+    z_ref_list.append(z_ref)
+    t_list.append(t)
+
+# Graphique
+plt.plot(t_list, z_list, label="Altitude réelle")
+plt.plot(t_list, z_ref_list, '--', label="Consigne")
+
+plt.xlabel("Temps (s)")
+plt.ylabel("Altitude (m)")
+plt.title("Drone 1D stable")
+plt.legend()
+plt.grid()
+plt.show()
